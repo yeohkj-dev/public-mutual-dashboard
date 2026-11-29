@@ -72,15 +72,18 @@ class Client:
 
     def _get(self, path, headers=None):
         req = urllib.request.Request(BASE + path, headers={"User-Agent": "Mozilla/5.0", **(headers or {})})
-        for attempt in range(3):
+        # GitHub's runners sometimes lose DNS or the connection for a minute or
+        # two ("Name or service not known"), so back off for ~3 minutes in all.
+        waits = [5, 15, 30, 60, 90]
+        for attempt in range(len(waits) + 1):
             try:
                 with self.opener.open(req, timeout=60) as r:
                     return r.read().decode("utf-8")
             except Exception as e:  # noqa: BLE001 - retry any network error
-                if attempt == 2:
+                if attempt == len(waits):
                     raise
-                print(f"  retry {path}: {e}", file=sys.stderr)
-                time.sleep(3)
+                print(f"  retry in {waits[attempt]}s {path}: {e}", file=sys.stderr)
+                time.sleep(waits[attempt])
 
     def token(self, page):
         if page not in self.tokens:

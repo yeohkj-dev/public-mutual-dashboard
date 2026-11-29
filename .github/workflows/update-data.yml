@@ -4,15 +4,19 @@ name: Update fund data
 # local computer: GitHub starts it, fetches the data, commits it, and the
 # GitHub Pages site picks up the new files automatically.
 
-# Times are UTC; Malaysia is UTC+8. Jobs set exactly on the hour wait longest
-# in GitHub's queue (on 21 Nov 2026 the 04:00 job waited 2 h 46 min), so the
-# schedule uses an off-peak minute, and a backup run fills in if the first
-# one hasn't published that day.
+# Times are UTC; Malaysia is UTC+8. GitHub starts scheduled jobs late and
+# sometimes skips them: in Nov 2026 runs were created ~1 h late most days,
+# 8.5 h late on 28 Nov, and not at all by 5 pm MYT on 29 Nov. So there are
+# several slots a day (off the busy top of the hour); the first one that gets
+# through does the update and every later slot that day stops straight away.
 on:
   schedule:
-    - cron: "23 3 * * *"  # main run: 11:23 am MYT, every day
-    - cron: "23 6 * * *"  # backup: 2:23 pm MYT, skipped if today's data is already in
-  workflow_dispatch:      # "Run workflow" button on the Actions tab, for a manual refresh
+    - cron: "23 3 * * *"   # 11:23 am MYT
+    - cron: "23 6 * * *"   #  2:23 pm MYT
+    - cron: "23 9 * * *"   #  5:23 pm MYT
+    - cron: "23 12 * * *"  #  8:23 pm MYT
+    - cron: "23 15 * * *"  # 11:23 pm MYT
+  workflow_dispatch:       # "Run workflow" button on the Actions tab: always runs
 
 permissions:
   contents: write
@@ -26,18 +30,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - name: Skip backup run if today's data is already published
+      - uses: actions/checkout@v5
+      - name: Skip if today's update is already done
         id: check
         run: |
           generated=$(grep -o '"generated":"[0-9-]*' data/funds.js | head -1 | cut -d'"' -f4)
-          if [ "${{ github.event.schedule }}" = "23 6 * * *" ] && [ "$generated" = "$(date -u +%F)" ]; then
-            echo "Data for $generated is already published; backup run not needed."
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$generated" = "$(date -u +%F)" ]; then
+            echo "Data was already refreshed today ($generated UTC); nothing to do."
             echo "run=false" >> "$GITHUB_OUTPUT"
           else
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         if: steps.check.outputs.run == 'true'
         with:
           python-version: "3.12"
