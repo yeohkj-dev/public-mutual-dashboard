@@ -17,6 +17,11 @@ on:
     - cron: "23 12 * * *"  #  8:23 pm MYT
     - cron: "23 15 * * *"  # 11:23 pm MYT
   workflow_dispatch:       # "Run workflow" button on the Actions tab: always runs
+    inputs:                # ...unless source=timer (cron-job.org, Dec 2026): then it behaves like a scheduled slot
+      source:
+        description: "timer = external timer (cron-job.org); empty = manual"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -35,7 +40,7 @@ jobs:
         id: check
         run: |
           generated=$(grep -o '"generated":"[0-9-]*' data/funds.js | head -1 | cut -d'"' -f4)
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "$generated" = "$(date -u +%F)" ]; then
+          if { [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.source }}" = "timer" ]; } && [ "$generated" = "$(date -u +%F)" ]; then
             echo "Data was already refreshed today ($generated UTC); nothing to do."
             echo "run=false" >> "$GITHUB_OUTPUT"
           else

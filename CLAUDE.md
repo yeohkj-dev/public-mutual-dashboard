@@ -93,3 +93,6 @@ All Public Mutual endpoints need a session cookie plus the `__RequestVerificatio
 - Wants results and reports as plain **HTML files**, not Claude Artifacts.
 - Push to GitHub when they ask; the GitHub CLI on their machine is signed in as `yeohkj-dev`.
 - Not investment advice: keep the page's disclaimer.
+
+## Relay timer (added 2 Dec 2026)
+GitHub's cron trigger has been running 5–13 h late since 27 Nov 2026 and sometimes not at all, while "Run workflow" (workflow_dispatch) starts immediately. `.github/workflows/relay.yml` therefore runs as a relay: each leg runs ~5 h 40 min, checks `SCHEDULE` in `.github/relay.py` every minute, and when a slot is due and the workflow has not run yet it presses that workflow's Run workflow with the built-in GITHUB_TOKEN and `source=timer` (treated like a scheduled run). Before ending, it dispatches itself for the next leg. The old cron entries stay as a backup; relay.yml's own cron (every 4 h) only restarts a broken chain. No external service or personal token (the user did not want cron-job.org). To change times edit `SCHEDULE`. Preview: `python .github/relay.py --dry-run`. One 'Relay timer' run should always be in progress on the Actions tab; if not, press its Run workflow.
