@@ -54,9 +54,11 @@ gh workflow run update-data.yml -R yeohkj-dev/public-mutual-dashboard
 |---|---|
 | `index.html` | The whole dashboard: HTML, CSS and plain JavaScript, no build step, no libraries. Charts are hand-drawn SVG. |
 | `data/funds.js` | `window.FUND_DATA` — prices and month-end NAV history (5 years) for `schemes.ut` and `schemes.prs` |
+| `data/daily.js` | `window.FUND_DAILY` — one price per fund per trading day, rolling 400 days (`dates` + `nav[abbr]` aligned lists, `null` = no price that day). Written by `scripts/fetch_daily.py`. **Read by another project**, the Public Mutual Tracker (`D:\\AI\\EPF fund investment tracker`, https://pm-tracker-f77b4.web.app), which also reads `data/funds.js` — keep both formats stable. |
 | `data/holdings.js` | `window.FUND_HOLDINGS` — per-fund top 10 holdings and country / sector / asset breakdowns, keyed by fund abbreviation |
 | `data/indices.js` | `window.WORLD_INDICES` — 18 world indices: level, returns, weekly closes |
 | `scripts/fetch_data.py` | Prices (stdlib only) |
+| `scripts/fetch_daily.py` | Daily prices (stdlib only; reuses `Client` from `fetch_data.py`). First run back-fills 180 days; later runs fetch new weekdays and re-fetch the last 7 days |
 | `scripts/fetch_holdings.py` | Holdings from report PDFs (needs `pymupdf`) |
 | `scripts/fetch_indices.py` | World indices (stdlib only) |
 | `.github/workflows/update-data.yml` | The daily job |
